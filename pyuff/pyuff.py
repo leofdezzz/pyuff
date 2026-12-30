@@ -73,9 +73,6 @@ _EXTRACTORS = {15: _extract15, 18: _extract18, 55: _extract55, 82: _extract82, 1
 _SUPPORTED_DATASETS = ['15', '18', '55', '58', '58b', '82', '151', '164', '1858', '2400', '2411', '2412', '2414', '2420', '2429', '2467']
 
 
-_BLANKS_74 = b' ' * 74
-
-
 def _is_dataset_number(line):
     """True if the line gives a data-set number: I6, optionally followed by 'b' (58b)."""
     return line[:6].strip(b' ').isdigit() and line[6:7] in (b'', b' ', b'b', b'B')
@@ -100,8 +97,10 @@ def _find_dataset_tags(data):
         if ind == -1:
             break
         end = ind + 6
-        if not (end == data_len or data[end] in (10, 13) or
-                (ind + 80 < data_len and data[end:ind + 80] == _BLANKS_74)):
+        # Padding may end before column 80, including on the last line without a newline.
+        while end < data_len and data[end] == 32:
+            end += 1
+        if end < data_len and data[end] not in (10, 13):
             continue
         if not (in_dataset and binary):
             # the tag begins the line (the search for CR is limited to the line)

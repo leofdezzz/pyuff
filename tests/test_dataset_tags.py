@@ -47,3 +47,20 @@ def test_line_ends_and_80_column_tags(line_end):
     starts = [sum(len(line) + len(line_end) for line in lines[:i]) for i in [0, 2, 3, 6]]
     assert _find_dataset_tags(text) == starts
 
+
+
+@pytest.mark.parametrize('padding', [0, 10, 74])
+@pytest.mark.parametrize('line_end', ['', '\n', '\r\n', '\r'])
+def test_last_tag_with_trailing_blanks(tmp_path, padding, line_end):
+    from pyuff import UFF
+
+    path = tmp_path / 'units.uff'
+    path.write_bytes(('\n'.join(HEADER_164) + ' ' * padding + line_end).encode())
+    uff = UFF(path)
+    assert uff.get_n_datasets() == 1
+    assert uff.read_datasets()['type'] == 164
+
+
+def test_nonblank_after_padding_is_not_an_end_tag():
+    lines = ['    -1', '  1101', '    -1' + ' ' * 74 + 'X', '    -1']
+    assert _tags(lines) == _offsets(lines, [0, 3])
